@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#0A0A0C</color>
+    <color name="red">#FFB4A4</color>
+    <color name="dark_red">#5C1F12</color>
+    <color name="dark_gray">#17161A</color>
+    <color name="gray">#2A2730</color>
+    <color name="white">#F5EEEA</color>
+    <color name="accent_blue">#8FD3FF</color>
+    <color name="warning_yellow">#FFD08A</color>
+    <color name="green">#9FE6A8</color>
+    <color name="dark_green">#15301E</color>
+
+    <!-- Bottom Navigation Colors (Insta Enhancer Dark) -->
+    <color name="bottom_nav_icon">#9A9298</color>
+    <color name="bottom_nav_icon_active">#FFDBCF</color>
+    <color name="purple_200">#FFB199</color>
+
+    <!-- ==== Insta Enhancer Dark Palette ====
+         True near-black neutral surfaces + a single vivid flame-coral brand
+         accent, instead of the stock Material purple placeholder. -->
+    <color name="ie_primary">#FF8F6B</color>
+    <color name="ie_on_primary">#4A1C09</color>
+    <color name="ie_primary_container">#692A13</color>
+    <color name="ie_on_primary_container">#FFDBCF</color>
+    <color name="ie_secondary">#E0C2B4</color>
+    <color name="ie_on_secondary">#422C22</color>
+    <color name="ie_secondary_container">#5B4337</color>
+    <color name="ie_on_secondary_container">#FEDED1</color>
+    <color name="ie_tertiary">#8FD3FF</color>
+    <color name="ie_on_tertiary">#003549</color>
+    <color name="ie_tertiary_container">#004D69</color>
+    <color name="ie_on_tertiary_container">#CDE8FF</color>
+
+    <!-- Rex Cyber Teal Accent Tokens (kept as the secondary "pro" accent for
+         contrast against the warm primary) -->
+    <color name="ie_rex_accent">#00FFD1</color>
+    <color name="ie_rex_container">#0D2B27</color>
+    <color name="ie_on_rex_container">#8CFFEB</color>
+
+    <!-- Surfaces & Hairline Glass Borders -->
+    <color name="ie_background">#0E0D0F</color>
+    <color name="ie_surface">#0E0D0F</color>
+    <color name="ie_on_surface">#EDE4E0</color>
+    <color name="ie_surface_variant">#4D4038</color>
+    <color name="ie_on_surface_variant">#D3C2B8</color>
+    <color name="ie_surface_lowest">#09080A</color>
+    <color name="ie_surface_low">#171515</color>
+    <color name="ie_surface_container">#1C1918</color>
+    <color name="ie_surface_high">#26221F</color>
+    <color name="ie_surface_highest">#312C29</color>
+    <color name="ie_outline">#9C8E85</color>
+    <color name="ie_outline_variant">#4D4038</color>
+    <color name="ie_error">#FFB4A4</color>
+    <color name="ie_on_error">#5C1500</color>
+    <color name="ie_error_container">#7A2607</color>
+    <color name="ie_on_error_container">#FFDBCF</color>
+</resources>

@@ -1,0 +1,98 @@
+package me.arshman.igenhancer.mods.ghost;
+
+import org.luckypray.dexkit.DexKitBridge;
+import org.luckypray.dexkit.query.FindMethod;
+import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.result.ClassDataList;
+import org.luckypray.dexkit.result.MethodData;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.List;
+
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import me.arshman.igenhancer.Xposed.Module;
+import me.arshman.igenhancer.utils.core.DexKitCache;
+import me.arshman.igenhancer.utils.feature.FeatureFlags;
+import me.arshman.igenhancer.utils.feature.FeatureStatusTracker;
+import me.arshman.igenhancer.utils.log.ModuleLog;
+
+/**
+ * Handles Ghost Mode for Direct Messages (DM) in Instagram.
+ */
+public class GhostDMSeenHook {
+    public void handleSeenBlock(DexKitBridge bridge) {
+        XC_MethodHook hook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                boolean ghostSeenActive = FeatureFlags.isGhostSeen
+                        || me.arshman.igenhancer.mods.rex.RexDirectAndMapHooks.isPerChatRuleActiveForCurrentThread(
+                                me.arshman.igenhancer.mods.rex.RexDirectAndMapHooks.RULE_GHOST_SEEN);
+                if (ghostSeenActive && !me.arshman.igenhancer.mods.hollowify.HollowifyParityHooks.shouldAllowDmSeenAfterReply()) {
+                    param.setResult(null);
+                }
+            }
+        };
+
+        // Cache hit — skip DexKit
+        if (DexKitCache.isCacheValid()) {
+            Method cached = DexKitCache.loadMethod("GhostSeen", Module.hostClassLoader);
+            if (cached != null) {
+                XposedBridge.hookMethod(cached, hook);
+                ModuleLog.line("(InstaEclipse | GhostModeSeen): ✅ Hooked: " + cached.getDeclaringClass().getName() + "." + cached.getName());
+                FeatureStatusTracker.setHooked("GhostSeen");
+                return;
+            }
+        }
+
+        try {
+            // Step 1: Find all methods containing "mark_thread_seen-"
+            List<MethodData> methods = bridge.findMethod(FindMethod.create()
+                    .matcher(MethodMatcher.create().usingStrings("mark_thread_seen-")));
+
+            if (methods.isEmpty()) {
+                ModuleLog.line("(InstaEclipse | GhostModeSeen): ❌ No methods found using 'mark_thread_seen-'");
+                return;
+            }
+
+            for (MethodData method : methods) {
+                Method reflectMethod;
+                try {
+                    reflectMethod = method.getMethodInstance(Module.hostClassLoader);
+                } catch (Throwable e) {
+                    continue; // Skip methods that can't be resolved
+                }
+
+                int modifiers = reflectMethod.getModifiers();
+                String returnType = String.valueOf(method.getReturnType());
+                ClassDataList paramTypes = method.getParamTypes();
+
+                // Step 2: Match: static final void method(?, ?, ?, ...)
+                if (Modifier.isStatic(modifiers)
+                        && Modifier.isFinal(modifiers)
+                        && returnType.contains("void")
+                        && paramTypes.size() >= 3) {
+
+                    try {
+                        DexKitCache.saveMethod("GhostSeen", reflectMethod);
+                        XposedBridge.hookMethod(reflectMethod, hook);
+
+                        ModuleLog.line("(InstaEclipse | GhostModeSeen): ✅ Hooked: " +
+                                method.getClassName() + "." + method.getName());
+                        FeatureStatusTracker.setHooked("GhostSeen");
+                        return;
+
+                    } catch (Throwable e) {
+                        ModuleLog.line("(InstaEclipse | GhostModeSeen): ❌ Hook error: " + e.getMessage());
+                    }
+                }
+            }
+
+        } catch (Throwable e) {
+            ModuleLog.line("(InstaEclipse | GhostModeSeen): ❌ DexKit exception: " + e.getMessage());
+        }
+    }
+
+
+}
