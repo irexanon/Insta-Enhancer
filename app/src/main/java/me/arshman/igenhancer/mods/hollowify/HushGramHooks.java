@@ -162,10 +162,7 @@ public class HushGramHooks {
             36328821960431946L, 36328821960497483L, 36328821960563020L
     ));
 
-    private static final Set<Integer> DARK_BG_COLORS = new HashSet<>(Arrays.asList(
-            0xFF0C1014, 0xFF0B1014, 0xFF121212, 0xFF15181C, 0xFF16181C,
-            0xFF18191A, 0xFF1A1A1A, 0xFF1C1E21, 0xFF1E1E1E, 0xFF212328, 0xFF262626
-    ));
+    private static final Map<Field, Object> AMOLED_ORIGINAL_FIELDS = new ConcurrentHashMap<>();
 
     private static volatile Handler sMainHandler;
     private static Handler getMainHandler() {
@@ -1311,24 +1308,10 @@ public class HushGramHooks {
                         .matcher(MethodMatcher.create()
                                 .returnType("boolean")
                                 .usingStrings("eligibility_decision", "triggered_disk_load", "allow_disk_load")));
-                Set<String> upsellClasses = new LinkedHashSet<>();
                 for (MethodData md : upsellGates) {
                     try {
                         Method m = md.getMethodInstance(classLoader);
-                        upsellClasses.add(m.getDeclaringClass().getName());
-                        upsellMethods.add(m);
-                    } catch (Throwable ignored) {}
-                }
-                for (String cn : upsellClasses) {
-                    try {
-                        Class<?> cls = Class.forName(cn, false, classLoader);
-                        for (Method m : cls.getDeclaredMethods()) {
-                            if (m.getReturnType() != boolean.class) continue;
-                            Class<?>[] pts = m.getParameterTypes();
-                            if (pts.length == 1 && "com.instagram.common.session.UserSession".equals(pts[0].getName())) {
-                                if (!upsellMethods.contains(m)) upsellMethods.add(m);
-                            }
-                        }
+                        if (!upsellMethods.contains(m)) upsellMethods.add(m);
                     } catch (Throwable ignored) {}
                 }
                 if (!upsellMethods.isEmpty()) {
@@ -1760,7 +1743,7 @@ public class HushGramHooks {
                             if (param.args[i] instanceof Integer) {
                                 int c = (Integer) param.args[i];
                                 if (isDarkSurfaceColor(c)) {
-                                    param.args[i] = Color.BLACK;
+                                    param.args[i] = me.arshman.igenhancer.mods.ui.theme.IgThemeEngine.toAmoledBlack(c);
                                 }
                             }
                         }
@@ -1774,24 +1757,9 @@ public class HushGramHooks {
                 "com.instagram.compose.core.theme.BasePrismColorsV2")) {
             try {
                 Class<?> cls = Class.forName(clsName, true, classLoader);
-                int patched = 0;
-                for (Field f : cls.getDeclaredFields()) {
-                    if (!Modifier.isStatic(f.getModifiers())) continue;
-                    f.setAccessible(true);
-                    if (f.getType() == long.class) {
-                        long cur = f.getLong(null);
-                        int argb = (int) (cur >>> 32);
-                        if (isDarkSurfaceColor(argb)) {
-                            f.setLong(null, 0xFF000000L << 32);
-                            patched++;
-                        }
-                    } else if (f.getType() == int.class) {
-                        int cur = f.getInt(null);
-                        if (isDarkSurfaceColor(cur)) {
-                            f.setInt(null, Color.BLACK);
-                            patched++;
-                        }
-                    }
+                int patched = patchStaticPrismColors(cls);
+                for (Class<?> nested : cls.getDeclaredClasses()) {
+                    patched += patchStaticPrismColors(nested);
                 }
                 if (patched > 0) {
                     ModuleLog.line("(HushGram | AMOLED): ✅ Patched " + patched + " colors in " + clsName);
@@ -1800,18 +1768,54 @@ public class HushGramHooks {
         }
     }
 
+    private static int patchStaticPrismColors(Class<?> cls) {
+        int patched = 0;
+        for (Field f : cls.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                f.setAccessible(true);
+                if (f.getType() == long.class) {
+                    long cur = f.getLong(null);
+                    int argb = (int) (cur >>> 32);
+                    if (isDarkSurfaceColor(argb)) {
+                        AMOLED_ORIGINAL_FIELDS.putIfAbsent(f, cur);
+                        f.setLong(null, ((long) me.arshman.igenhancer.mods.ui.theme.IgThemeEngine.toAmoledBlack(argb) & 0xFFFFFFFFL) << 32);
+                        patched++;
+                    }
+                } else if (f.getType() == int.class) {
+                    int cur = f.getInt(null);
+                    if (isDarkSurfaceColor(cur)) {
+                        AMOLED_ORIGINAL_FIELDS.putIfAbsent(f, cur);
+                        f.setInt(null, me.arshman.igenhancer.mods.ui.theme.IgThemeEngine.toAmoledBlack(cur));
+                        patched++;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        return patched;
+    }
+
+    public static void restorePureBlackAmoledStaticColors() {
+        for (Map.Entry<Field, Object> entry : AMOLED_ORIGINAL_FIELDS.entrySet()) {
+            try {
+                Field f = entry.getKey();
+                Object val = entry.getValue();
+                f.setAccessible(true);
+                if (val instanceof Long) {
+                    f.setLong(null, (Long) val);
+                } else if (val instanceof Integer) {
+                    f.setInt(null, (Integer) val);
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
     private static boolean isDarkSurfaceColor(int color) {
-        if (color == Color.BLACK) return false;
-        if (DARK_BG_COLORS.contains(color)) return true;
-        int a = Color.alpha(color);
-        if (a < 0xF0) return false;
-        int r = Color.red(color);
-        int g = Color.green(color);
-        int b = Color.blue(color);
-        return r <= 38 && g <= 38 && b <= 42 && (Math.abs(r - g) <= 8 && Math.abs(g - b) <= 10);
+        return me.arshman.igenhancer.mods.ui.theme.IgThemeEngine.isAmoledDarkSurfaceColor(color);
     }
 
     private static void applyPureBlackToWindow(Activity act) {
+        if (!me.arshman.igenhancer.mods.ui.theme.IgThemeHook.isActivityDarkTheme(act)) return;
         try {
             if (act.getWindow() == null) return;
             act.getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
@@ -2592,10 +2596,11 @@ public class HushGramHooks {
             pill.setTag("ie_follows_you_badge");
             pill.setText("Follows You");
             pill.setTextSize(11.5f);
-            pill.setTextColor(0xFFE9DDFF);
+            pill.setTextColor(0xFFFFD6E5);
             pill.setPadding(22, 6, 22, 6);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFF4F378A);
+            bg.setColor(0xFF2B111E);
+            bg.setStroke(2, 0xFFE1306C);
             bg.setCornerRadius(999f);
             pill.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

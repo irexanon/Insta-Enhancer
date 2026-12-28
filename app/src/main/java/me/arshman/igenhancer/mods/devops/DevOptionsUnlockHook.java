@@ -54,11 +54,6 @@ public class DevOptionsUnlockHook {
                 hookExactMethod(cachedMethod);
                 return;
             }
-            String cachedClass = DexKitCache.loadString("DevOptionsClass");
-            if (cachedClass != null) {
-                hookBooleanMethodsViaReflection(cachedClass);
-                return;
-            }
         }
         try {
             findAndHookDynamicMethod(bridge);
@@ -130,12 +125,21 @@ public class DevOptionsUnlockHook {
                     );
 
                     if (!idMethods.isEmpty()) {
-                        String targetClass = idMethods.get(0).getClassName();
-                        ModuleLog.line("(InstaEclipse | DevOptionsEnable): 🎯 Found via Config ID " + configId + " in: " + targetClass);
-                        DexKitCache.saveString("DevOptionsClass", targetClass);
-                        hookAllBooleanMethodsInClass(bridge, targetClass);
-                        found = true;
-                        break;
+                        for (MethodData idMd : idMethods) {
+                            try {
+                                Method targetMethod = idMd.getMethodInstance(Module.hostClassLoader);
+                                Class<?>[] pts = targetMethod.getParameterTypes();
+                                if (pts.length == 1 && USER_SESSION_CLASS.equals(pts[0].getName())) {
+                                    ModuleLog.line("(InstaEclipse | DevOptionsEnable): 🎯 Found exact method via Config ID "
+                                            + configId + ": " + targetMethod.getDeclaringClass().getName() + "." + targetMethod.getName());
+                                    DexKitCache.saveMethod("DevOptionsMethod", targetMethod);
+                                    hookExactMethod(targetMethod);
+                                    found = true;
+                                    break;
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                        if (found) break;
                     }
                 }
             }
@@ -242,78 +246,21 @@ public class DevOptionsUnlockHook {
                 }
 
                 if (paramTypes.size() == 1 && paramTypes.get(0).contains("com.instagram.common.session.UserSession")) {
-                    String targetClass = invokedMethod.getClassName();
-                    ModuleLog.line("(InstaEclipse | DevOptionsEnable): 📦 Hooking via String detection: " + targetClass);
-                    DexKitCache.saveString("DevOptionsClass", targetClass);
-                    hookAllBooleanMethodsInClass(bridge, targetClass);
-                    return true;
+                    try {
+                        Method targetMethod = invokedMethod.getMethodInstance(Module.hostClassLoader);
+                        ModuleLog.line("(InstaEclipse | DevOptionsEnable): 🎯 Found exact method via String detection: "
+                                + targetMethod.getDeclaringClass().getName() + "." + targetMethod.getName());
+                        DexKitCache.saveMethod("DevOptionsMethod", targetMethod);
+                        hookExactMethod(targetMethod);
+                        return true;
+                    } catch (Throwable e) {
+                        ModuleLog.line("(InstaEclipse | DevOptionsEnable): ❌ Failed to bind invoked method: " + e.getMessage());
+                    }
                 }
             }
         } catch (Exception e) {
             ModuleLog.line("(InstaEclipse | DevOptionsEnable): ❌ Error inspecting invoked methods: " + e.getMessage());
         }
         return false;
-    }
-
-    private void hookBooleanMethodsViaReflection(String className) {
-        try {
-            Class<?> clazz = Module.hostClassLoader.loadClass(className);
-            XC_MethodHook hook = new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (FeatureFlags.isDevEnabled) {
-                        param.setResult(true);
-                        FeatureStatusTracker.setHooked("DevOptions");
-                    }
-                }
-            };
-            for (Method m : clazz.getDeclaredMethods()) {
-                if (m.getReturnType() != boolean.class) continue;
-                Class<?>[] params = m.getParameterTypes();
-                if (params.length != 1) continue;
-                if (!params[0].getName().equals("com.instagram.common.session.UserSession")) continue;
-                m.setAccessible(true);
-                XposedBridge.hookMethod(m, hook);
-                ModuleLog.line("(InstaEclipse | DevOptionsEnable): ✅ Hooked (cache): " + className + "." + m.getName());
-            }
-        } catch (Throwable e) {
-            ModuleLog.line("(InstaEclipse | DevOptionsEnable): ❌ Reflection fallback failed: " + e.getMessage());
-        }
-    }
-
-    private void hookAllBooleanMethodsInClass(DexKitBridge bridge, String className) {
-        try {
-            List<MethodData> methods = bridge.findMethod(FindMethod.create()
-                    .matcher(MethodMatcher.create().declaredClass(className))
-            );
-
-            for (MethodData method : methods) {
-                String returnType = String.valueOf(method.getReturnType());
-                List<String> paramTypes = new ArrayList<>();
-                for (Object param : method.getParamTypes()) {
-                    paramTypes.add(String.valueOf(param));
-                }
-
-                if (returnType.contains("boolean") && paramTypes.size() == 1 && paramTypes.get(0).contains("com.instagram.common.session.UserSession")) {
-                    try {
-                        Method targetMethod = method.getMethodInstance(Module.hostClassLoader);
-                        XposedHelpers.findAndHookMethod(targetMethod.getDeclaringClass(), targetMethod.getName(), targetMethod.getParameterTypes()[0], new XC_MethodHook() {
-                            @Override
-                            protected void beforeHookedMethod(MethodHookParam param) {
-                                if (FeatureFlags.isDevEnabled) {
-                                    param.setResult(true);
-                                    FeatureStatusTracker.setHooked("DevOptions");
-                                }
-                            }
-                        });
-                        ModuleLog.line("(InstaEclipse | DevOptionsEnable): ✅ Hooked: " + method.getClassName() + "." + method.getName());
-                    } catch (Throwable e) {
-                        ModuleLog.line("(InstaEclipse | DevOptionsEnable): ❌ Failed to hook " + method.getName() + ": " + e.getMessage());
-                    }
-                }
-            }
-        } catch (Exception e) {
-            ModuleLog.line("(InstaEclipse | DevOptionsEnable): ❌ Error while hooking class: " + className + " → " + e.getMessage());
-        }
     }
 }

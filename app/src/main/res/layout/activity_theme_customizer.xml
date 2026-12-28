@@ -26,7 +26,7 @@
 
             <!-- Presets section -->
             <LinearLayout android:id="@+id/theme_presets_header" android:orientation="horizontal" android:gravity="center_vertical"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="16.0dp" android:paddingEnd="16.0dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48.0dp" android:paddingStart="16.0dp" android:paddingEnd="16.0dp"
                 android:paddingTop="8.0dp" android:paddingBottom="8.0dp" android:background="?selectableItemBackground" android:clickable="true" android:focusable="true">
                 <TextView android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0"
                     android:text="@string/theme_section_presets" android:textSize="14sp" android:textStyle="bold" android:textColor="?colorOnSurface" />
@@ -40,7 +40,7 @@
 
             <!-- Custom colors section -->
             <LinearLayout android:id="@+id/theme_custom_header" android:orientation="horizontal" android:gravity="center_vertical"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="16.0dp" android:paddingEnd="16.0dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48.0dp" android:paddingStart="16.0dp" android:paddingEnd="16.0dp"
                 android:paddingTop="14.0dp" android:paddingBottom="8.0dp" android:background="?selectableItemBackground" android:clickable="true" android:focusable="true">
                 <TextView android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0"
                     android:text="@string/theme_section_custom" android:textSize="14sp" android:textStyle="bold" android:textColor="?colorOnSurface" />

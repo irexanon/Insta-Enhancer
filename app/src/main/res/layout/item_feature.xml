@@ -12,7 +12,7 @@
     app:cardBackgroundColor="@color/ie_surface_low"
     app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
-    app:strokeColor="#2449454F"
+    app:strokeColor="@color/ie_outline_variant"
     app:strokeWidth="1dp">
 
     <LinearLayout

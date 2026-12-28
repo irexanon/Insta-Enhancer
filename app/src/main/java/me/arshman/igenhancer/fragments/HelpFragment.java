@@ -44,7 +44,7 @@ public class HelpFragment extends Fragment {
 
         // Set the click listener for the GitHub button
         githubCard.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ReSo7200/InstaEclipse"));
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/irexanon/Insta-Enhancer"));
             startActivity(intent);
         });
 

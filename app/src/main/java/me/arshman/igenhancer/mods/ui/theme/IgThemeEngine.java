@@ -2,10 +2,14 @@ package me.arshman.igenhancer.mods.ui.theme;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.util.SparseIntArray;
 import android.util.TypedValue;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 import me.arshman.igenhancer.utils.core.CommonUtils;
 import me.arshman.igenhancer.utils.feature.FeatureFlags;
@@ -25,10 +29,20 @@ public final class IgThemeEngine {
     private static volatile ClassLoader hostClassLoader;
     private static volatile boolean initialized;
 
+    private static final Set<Integer> DARK_AMOLED_BG_COLORS = new HashSet<>(Arrays.asList(
+            0xFF0C1014, 0xFF0B1014, 0xFF0F1419, 0xFF121212, 0xFF14181D,
+            0xFF15181C, 0xFF16181C, 0xFF18191A, 0xFF1A1A1A, 0xFF1C1E21,
+            0xFF1E1E1E, 0xFF1F1F1F, 0xFF212328, 0xFF222222, 0xFF242526, 0xFF262626
+    ));
+
     private IgThemeEngine() {}
 
     public static boolean isActive() {
         return FeatureFlags.customThemeEnabled && !IgColorRemapEngine.isBypassing();
+    }
+
+    public static boolean isAmoledActive() {
+        return FeatureFlags.hushPureBlackAmoled && !FeatureFlags.customThemeEnabled && !IgColorRemapEngine.isBypassing();
     }
 
     public static boolean isInitialized() {
@@ -82,20 +96,82 @@ public final class IgThemeEngine {
         }
     }
 
+    public static int slotForAttr(int attrId) {
+        if (attrId == 0) return -1;
+        SparseIntArray map = attrToSlot;
+        return map == null ? -1 : map.get(attrId, -1);
+    }
+
+    public static int slotForResource(int resId) {
+        if (resId == 0) return -1;
+        SparseIntArray map = colorResToSlot;
+        return map == null ? -1 : map.get(resId, -1);
+    }
+
+    /**
+     * Slots that represent text, icons, glyphs, dividers, borders, accents, links, or status
+     * semantics and must NOT be turned pitch-black in standalone Pure Black AMOLED mode.
+     */
+    public static boolean isProtectedAmoledSlot(int slot) {
+        switch (slot) {
+            case 2:  // primaryText
+            case 3:  // secondaryText
+            case 4:  // accent
+            case 5:  // button
+            case 6:  // icon
+            case 7:  // glyph
+            case 8:  // divider
+            case 9:  // border
+            case 12: // link
+            case 13: // error
+            case 14: // destructive
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public static boolean isAmoledDarkSurfaceColor(int color) {
+        if (color == 0 || color == Color.BLACK) return false;
+        if (DARK_AMOLED_BG_COLORS.contains(color)) return true;
+        int a = (color >>> 24) & 0xFF;
+        if (a < 0xF0) return false;
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        return max <= 42 && (max - min) <= 16;
+    }
+
+    public static boolean isAmoledBarColor(int color) {
+        if (color == 0 || color == Color.BLACK) return false;
+        if (DARK_AMOLED_BG_COLORS.contains(color)) return true;
+        int a = (color >>> 24) & 0xFF;
+        if (a < 0xC0) return false;
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        return max <= 44 && (max - min) <= 16;
+    }
+
+    public static int toAmoledBlack(int color) {
+        int a = (color >>> 24) & 0xFF;
+        return a >= 255 ? Color.BLACK : (a << 24);
+    }
+
     public static Integer colorForAttr(int attrId) {
         if (!FeatureFlags.customThemeEnabled || attrId == 0) return null;
-        SparseIntArray map = attrToSlot;
-        if (map == null) return null;
-        int slotIndex = map.get(attrId, -1);
+        int slotIndex = slotForAttr(attrId);
         if (slotIndex < 0) return null;
         return getActivePalette().get(IgThemePalette.SLOT_KEYS[slotIndex]);
     }
 
     public static Integer colorForResource(int resId) {
         if (!FeatureFlags.customThemeEnabled || resId == 0) return null;
-        SparseIntArray map = colorResToSlot;
-        if (map == null) return null;
-        int slotIndex = map.get(resId, -1);
+        int slotIndex = slotForResource(resId);
         if (slotIndex < 0) return null;
         return getActivePalette().get(IgThemePalette.SLOT_KEYS[slotIndex]);
     }
@@ -219,7 +295,7 @@ public final class IgThemeEngine {
                 || name.contains("colorControlNormal") || name.contains("tab_bar_icon")) return 6;
         if (name.contains("nav3_") && name.contains(IgThemePalette.SLOT_ICON)) return 6;
         if (name.contains(IgThemePalette.SLOT_DIVIDER) || name.contains("separator")) return 8;
-        if (name.contains(IgThemePalette.SLOT_BORDER)) return 9;
+        if (name.contains(IgThemePalette.SLOT_BORDER) || name.contains("outline")) return 9;
         if (name.contains("stroke") && !name.contains(IgThemePalette.SLOT_DESTRUCTIVE)) return 9;
         if (name.contains("statusBarColor") || name.contains("status_bar")) return 10;
         if (name.contains("navigationBar") || name.contains("nav3_")) return 11;

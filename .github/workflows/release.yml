@@ -47,9 +47,26 @@ jobs:
         id: keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
+            KS="${{ github.workspace }}/my-upload-key.jks"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KS"
+            if ! keytool -list -keystore "$KS" -storepass "$STORE_PASSWORD" -alias "upload" >/dev/null 2>&1; then
+              SRC_ALIAS="$KEY_ALIAS"
+              if [ -z "$SRC_ALIAS" ]; then
+                SRC_ALIAS=$(keytool -list -keystore "$KS" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F',' '/PrivateKeyEntry/{print $1; exit}' | xargs)
+              fi
+              if [ -n "$SRC_ALIAS" ]; then
+                if [ -n "$KEY_PASSWORD" ]; then
+                  keytool -changealias -keystore "$KS" -storepass "$STORE_PASSWORD" -alias "$SRC_ALIAS" -destalias "upload" -keypass "$KEY_PASSWORD"
+                else
+                  keytool -changealias -keystore "$KS" -storepass "$STORE_PASSWORD" -alias "$SRC_ALIAS" -destalias "upload"
+                fi
+              fi
+            fi
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"

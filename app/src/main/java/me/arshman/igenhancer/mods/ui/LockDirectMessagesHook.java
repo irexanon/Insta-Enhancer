@@ -192,7 +192,7 @@ public class LockDirectMessagesHook {
         FrameLayout overlay = new FrameLayout(a);
         overlay.setTag(OVERLAY_TAG);
         overlay.setClickable(true);
-        overlay.setBackgroundColor(Color.parseColor("#FA121214"));
+        overlay.setBackgroundColor(Color.parseColor("#FA09090B"));
         overlay.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
 
         // Scrollable so the card is always reachable even on short screens with the keyboard up.
@@ -208,7 +208,8 @@ public class LockDirectMessagesHook {
         int pad = dp(a, 28);
         col.setPadding(pad, pad, pad, pad);
         android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
-        cardBg.setColor(Color.parseColor("#1E1E20"));
+        cardBg.setColor(Color.parseColor("#111116"));
+        cardBg.setStroke(dp(a, 1), Color.parseColor("#262634"));
         cardBg.setCornerRadius(dp(a, 22));
         col.setBackground(cardBg);
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(a, 300), -2);
@@ -246,7 +247,8 @@ public class LockDirectMessagesHook {
         code.setMinWidth(0);
         code.setMinimumWidth(0);
         android.graphics.drawable.GradientDrawable inBg = new android.graphics.drawable.GradientDrawable();
-        inBg.setColor(Color.parseColor("#2C2C2E"));
+        inBg.setColor(Color.parseColor("#1B1B24"));
+        inBg.setStroke(dp(a, 1), Color.parseColor("#2E2E3E"));
         inBg.setCornerRadius(dp(a, 12));
         code.setBackground(inBg);
         int ip = dp(a, 12);
@@ -256,7 +258,7 @@ public class LockDirectMessagesHook {
         code.setLayoutParams(codeLp);
 
         final TextView error = new TextView(a);
-        error.setTextColor(Color.parseColor("#FF6B6B"));
+        error.setTextColor(Color.parseColor("#FF5A6E"));
         error.setTextSize(13);
         error.setGravity(Gravity.CENTER);
         error.setPadding(0, dp(a, 8), 0, 0);
@@ -267,11 +269,12 @@ public class LockDirectMessagesHook {
         unlock.setAllCaps(false);
         unlock.setTextColor(Color.WHITE);
         unlock.setTextSize(16);
-        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
-        btnBg.setColor(Color.parseColor("#0A84FF"));
+        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFFF58529, 0xFFDD2A7B, 0xFF8134AF});
         btnBg.setCornerRadius(dp(a, 12));
         unlock.setBackground(btnBg);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, dp(a, 46));
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, dp(a, 48));
         btnLp.topMargin = dp(a, 16);
         unlock.setLayoutParams(btnLp);
 

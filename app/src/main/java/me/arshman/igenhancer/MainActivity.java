@@ -19,6 +19,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import me.arshman.igenhancer.fragments.FeaturesFragment;
+import me.arshman.igenhancer.fragments.HelpFragment;
 import me.arshman.igenhancer.fragments.HomeFragment;
 import me.arshman.igenhancer.fragments.LoggingFragment;
 import me.arshman.igenhancer.utils.log.Logging;
@@ -29,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
     public static final int TAB_FEATURES = 1;
 
     private static final String BACKSTACK_LOGS = "logs";
+    private static final String BACKSTACK_HELP = "help";
     private static final String STATE_ACTIVE_TAB = "active_tab";
 
     private int activeTab = TAB_HOME;
@@ -168,6 +170,17 @@ public class MainActivity extends AppCompatActivity {
         topBarDivider.setVisibility(View.VISIBLE);
     }
 
+    public void openHelp() {
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.fragment_container, new HelpFragment())
+                .addToBackStack(BACKSTACK_HELP)
+                .commit();
+        tvTopBarTitle.setText(R.string.help);
+        topAppBarRow.setVisibility(View.VISIBLE);
+        topBarDivider.setVisibility(View.VISIBLE);
+    }
+
     private void replaceRootFragment(Fragment fragment, int tab) {
         if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
             getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
@@ -188,6 +201,11 @@ public class MainActivity extends AppCompatActivity {
             String topName = fm.getBackStackEntryAt(count - 1).getName();
             if (BACKSTACK_LOGS.equals(topName)) {
                 tvTopBarTitle.setText(R.string.logging);
+                topAppBarRow.setVisibility(View.VISIBLE);
+                topBarDivider.setVisibility(View.VISIBLE);
+                return;
+            } else if (BACKSTACK_HELP.equals(topName)) {
+                tvTopBarTitle.setText(R.string.help);
                 topAppBarRow.setVisibility(View.VISIBLE);
                 topBarDivider.setVisibility(View.VISIBLE);
                 return;

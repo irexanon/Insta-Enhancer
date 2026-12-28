@@ -821,7 +821,9 @@ public class FeaturesFragment extends Fragment {
                 return;
             }
             iconView.setVisibility(View.VISIBLE);
-            int tint = (accentColor == 0xFFFF453A) ? colorError : colorPrimary;
+            int tint = (accentColor == 0xFFFF453A || accentColor == 0xFFFF5A6E)
+                    ? colorError
+                    : (accentColor != 0 ? accentColor : colorPrimary);
             iconView.setImageResource(iconRes);
             iconView.setColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN);
         }
@@ -1007,30 +1009,33 @@ public class FeaturesFragment extends Fragment {
 
     private void loadMainMenu() {
         List<Object> defs = new ArrayList<>();
-        final String PRIMARY = "#CFBCFF";
+        final String ROSE   = "#E1306C";
+        final String VIOLET = "#A855F7";
+        final String AMBER  = "#F58529";
+        final String TEAL   = "#2DD4BF";
 
         defs.add(Arrays.asList(
-                createNav(R.drawable.ic_eye_off, PRIMARY, "Ghost Mode",
+                createNav(R.drawable.ic_eye_off, VIOLET, "Ghost Mode",
                         "Seen receipts, typing, screenshots, view-once, presence & call guard", null, this::loadGhostMenu),
-                createNav(R.drawable.ic_chat, PRIMARY, "Messaging",
+                createNav(R.drawable.ic_chat, ROSE, "Messaging",
                         "Mass unsend, edit history, scheduled DMs, chat peek, files & Notes", null, this::loadMessagingMenu),
-                createNav(R.drawable.ic_block, PRIMARY, "Feed & Ads",
+                createNav(R.drawable.ic_block, AMBER, "Feed & Ads",
                         "Ad blocker, clean feed, Threads, Meta AI, tracking & external links", null, this::loadFeedAndAdsMenu),
-                createNav(R.drawable.ic_shield, PRIMARY, "Distraction Free",
+                createNav(R.drawable.ic_shield, VIOLET, "Distraction Free",
                         "Hide Stories, Feed, Reels, Explore, Comments & Extreme Mode", null, this::loadDistractionMenu),
-                createNav(R.drawable.ic_story_ring, PRIMARY, "Stories & Reels",
+                createNav(R.drawable.ic_story_ring, ROSE, "Stories & Reels",
                         "Auto-swipe, loop, sound, seekbars, background play, PiP & reactions", null, this::loadStoriesAndReelsMenu),
-                createNav(R.drawable.ic_download, PRIMARY, "Downloader",
+                createNav(R.drawable.ic_download, AMBER, "Downloader",
                         "Posts, stories, batch reels, profiles, voice notes, audio & Instants", null, this::loadDownloaderMenu),
-                createNav(R.drawable.ic_movie, PRIMARY, "Media Quality",
+                createNav(R.drawable.ic_movie, TEAL, "Media Quality",
                         "Reels resolution, 1440p/bitrate upload, 32-bit photos, AV1 & anti-HDR", null, this::loadQualityMenu),
-                createNav(R.drawable.ic_palette, PRIMARY, "Appearance",
+                createNav(R.drawable.ic_palette, ROSE, "Appearance",
                         "Theme, AMOLED black, fonts, nav tabs, menus, animations & dates", null, this::loadAppearanceMenu),
-                createNav(R.drawable.ic_tune, PRIMARY, "Miscellaneous",
+                createNav(R.drawable.ic_tune, AMBER, "Miscellaneous",
                         "Copy bio/caption/comments, photo zoom, Follows You & confirm guards", null, this::loadMiscMenu),
-                createNav(R.drawable.ic_shield, PRIMARY, "Lock & Privacy",
+                createNav(R.drawable.ic_shield, VIOLET, "Lock & Privacy",
                         "App & DM passcode, biometric lock, hidden chats, panic & GPS spoof", null, this::loadLockAndPrivacyMenu),
-                createNav(R.drawable.ic_code, PRIMARY, "Developer",
+                createNav(R.drawable.ic_code, TEAL, "Developer",
                         "Dev options, config import/export, Local IG+, traffic & diagnostics", null, this::loadDevMenu)
         ));
 
@@ -1042,7 +1047,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadMessagingMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         int unsendSec = localCache.getInt("rexAutoUnsendAfterSeenSec", FeatureFlags.rexAutoUnsendAfterSeenSec);
 
         defs.add("UNSEND & MESSAGE HISTORY");
@@ -1131,7 +1136,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadFeedAndAdsMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         String shareDomain = localCache.getString("customShareDomain", FeatureFlags.customShareDomain);
 
         defs.add("CLEAN FEED");
@@ -1188,7 +1193,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadStoriesAndReelsMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
 
         defs.add("PLAYBACK & CONTROLS");
         defs.add(Arrays.asList(
@@ -1611,7 +1616,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadDevMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
@@ -1656,7 +1661,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadGhostMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         String seenTrigger = localCache.getString("dmMarkSeenControlMode", FeatureFlags.dmMarkSeenControlMode);
 
         defs.add(getString(R.string.feat_quick_toggle));
@@ -1734,7 +1739,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadQuickTogglesMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
@@ -1763,15 +1768,15 @@ public class FeaturesFragment extends Fragment {
 
     private void loadDistractionMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
 
         List<String> distractionKeys = Arrays.asList(
                 "disableStories", "disableFeed", "disableReels",
                 "disableReelsExceptDM", "disableExplore", "disableComments"
         );
 
-        FeatureItem extreme = createSwitch(R.drawable.ic_block, "#FF453A", getString(R.string.ig_dialog_distraction_extreme_mode), "isExtremeMode");
-        extreme.textColor = 0xFFFF453A;
+        FeatureItem extreme = createSwitch(R.drawable.ic_block, "#FF5A6E", getString(R.string.ig_dialog_distraction_extreme_mode), "isExtremeMode");
+        extreme.textColor = 0xFFFF5A6E;
         extreme.isExtreme = true;
         extreme.requiresAnyOf = distractionKeys;
 
@@ -1813,7 +1818,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadMiscMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         String refreshScope = localCache.getString("confirmRefreshScope", FeatureFlags.confirmRefreshScope);
 
         defs.add("PROFILE & TEXT TOOLS");
@@ -1858,7 +1863,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadLockAndPrivacyMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
 
         defs.add("APP & DIRECT LOCK");
         defs.add(Arrays.asList(
@@ -1910,7 +1915,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadAppearanceMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         String likeAnim = localCache.getString("likeReactionAnimation", FeatureFlags.likeReactionAnimation);
         String ringSize = localCache.getString("storyRingSizePreset", FeatureFlags.storyRingSizePreset);
         String dateFmt = localCache.getString("customDateFormat", FeatureFlags.customDateFormat);
@@ -1938,7 +1943,7 @@ public class FeaturesFragment extends Fragment {
                 getString(R.string.ig_custom_font_pick) + (hasFont ? " (Loaded)" : ""),
                 () -> fontPickerLauncher.launch(new String[]{"font/*", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream", "*/*"})));
         if (hasFont) {
-            fontItems.add(createClickable(R.drawable.ic_delete, "#FF453A",
+            fontItems.add(createClickable(R.drawable.ic_delete, "#FF5A6E",
                     "Clear Custom Font", () -> clearCustomFontOrEmoji(false)));
         }
         fontItems.add(createSwitch(R.drawable.ic_palette, C, getString(R.string.ig_dialog_misc_custom_emoji), "customEmojiEnabled"));
@@ -1946,7 +1951,7 @@ public class FeaturesFragment extends Fragment {
                 getString(R.string.ig_custom_emoji_pick) + (hasEmoji ? " (Loaded)" : ""),
                 () -> emojiPickerLauncher.launch(new String[]{"font/*", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream", "*/*"})));
         if (hasEmoji) {
-            fontItems.add(createClickable(R.drawable.ic_delete, "#FF453A",
+            fontItems.add(createClickable(R.drawable.ic_delete, "#FF5A6E",
                     "Clear Custom Emoji", () -> clearCustomFontOrEmoji(true)));
         }
 
@@ -2145,7 +2150,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadQualityMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         int current = localCache.getInt("forceReelQuality", 0);
 
         defs.add("VIDEO & UPLOAD QUALITY");
@@ -2221,7 +2226,7 @@ public class FeaturesFragment extends Fragment {
 
     private void loadDownloaderMenu() {
         List<Object> defs = new ArrayList<>();
-        final String C = "#CFBCFF";
+        final String C = "#E1306C";
         String reelDlMode = localCache.getString("reelDownloadControlMode", FeatureFlags.reelDownloadControlMode);
 
         defs.add("MEDIA DOWNLOADS");
@@ -2282,7 +2287,7 @@ public class FeaturesFragment extends Fragment {
         defs.add(getString(R.string.feat_download_folder));
         defs.add(Arrays.asList(
                 createClickable(R.drawable.ic_folder, C, folderTitle, this::pickDownloadFolder),
-                createClickable(R.drawable.ic_delete, "#FF453A", getString(R.string.feat_downloader_reset_folder), this::resetDownloadFolder)
+                createClickable(R.drawable.ic_delete, "#FF5A6E", getString(R.string.feat_downloader_reset_folder), this::resetDownloadFolder)
         ));
 
         showMenu("Downloader", defs);

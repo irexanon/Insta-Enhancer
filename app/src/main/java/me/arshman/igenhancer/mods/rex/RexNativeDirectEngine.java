@@ -881,14 +881,16 @@ public final class RexNativeDirectEngine {
                 }
             }
         } catch (Throwable ignored) {}
-        try {
-            for (Method m : session.getClass().getDeclaredMethods()) {
-                if (m.getParameterCount() != 0 || m.getReturnType() != String.class) continue;
-                m.setAccessible(true);
-                Object v = m.invoke(session);
-                if (v instanceof String s && s.matches("\\d{5,20}")) return s;
-            }
-        } catch (Throwable ignored) {}
+        String[] safeGetters = {"getUserId", "userId", "getPk"};
+        for (String mn : safeGetters) {
+            try {
+                Method m = session.getClass().getMethod(mn);
+                if (m.getParameterCount() == 0 && m.getReturnType() == String.class) {
+                    Object v = m.invoke(session);
+                    if (v instanceof String s && s.matches("\\d{5,20}")) return s;
+                }
+            } catch (Throwable ignored) {}
+        }
         return null;
     }
 
@@ -2429,7 +2431,12 @@ public final class RexNativeDirectEngine {
                 if (Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 1) continue;
                 if (m.getParameterTypes()[0] != String.class) continue;
                 Class<?> rt = m.getReturnType();
-                if (rt == void.class || rt.isPrimitive() || rt == String.class || Boolean.class.equals(rt)) continue;
+                if (rt == void.class || rt.isPrimitive() || rt == String.class
+                        || Boolean.class.equals(rt) || rt == Object.class) continue;
+                String rtName = rt.getName();
+                if (rtName.contains("Flow") || rtName.contains("Future") || rtName.contains("Job")
+                        || rtName.contains("Observable") || rtName.contains("Session")
+                        || rtName.contains("Auth") || rtName.contains("Intent")) continue;
                 try {
                     m.setAccessible(true);
                     Object summary = m.invoke(store, threadId);

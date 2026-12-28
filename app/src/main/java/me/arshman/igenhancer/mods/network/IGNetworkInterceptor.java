@@ -19,6 +19,60 @@ public class IGNetworkInterceptor {
     private static final String FAKE_URL = "https://127.0.0.1/404";
 
     /**
+     * Critical auth, session, token, OAuth, challenge, and Accounts Center paths that must NEVER
+     * be neutralized by any network filter, so modules/toggles never invalidate Instagram sessions.
+     */
+    public static boolean isProtectedAuthOrSessionPath(String path) {
+        if (path == null || path.isEmpty()) return false;
+        String low = path.toLowerCase(java.util.Locale.US);
+        return low.contains("/accounts/login")
+                || low.contains("/accounts/one_tap")
+                || low.contains("/accounts/current_user")
+                || low.contains("/accounts/two_factor")
+                || low.contains("/accounts/send_two_factor")
+                || low.contains("/accounts/check_confirmation")
+                || low.contains("/accounts/recover")
+                || low.contains("/accounts/create")
+                || low.contains("/accounts/validate")
+                || low.contains("/oauth")
+                || low.contains("/challenge")
+                || low.contains("/checkpoint")
+                || low.contains("/consent")
+                || low.contains("/fxcal/")
+                || low.contains("com.bloks.www.fx")
+                || low.contains("/api/v1/qe/sync")
+                || low.contains("/api/v1/launcher/sync");
+    }
+
+    /**
+     * Only drop genuine telemetry/analytics/ads-measurement endpoints when analytics blocking is ON.
+     * Previously, blocking all of graph.instagram.com / graph.facebook.com killed Meta GraphQL,
+     * Accounts Center, OAuth, and session refresh requests, logging users out.
+     */
+    public static boolean shouldDropAnalyticsRequest(String host, String path) {
+        if (path == null) return false;
+        String lowPath = path.toLowerCase(java.util.Locale.US);
+        if (lowPath.contains("/logging_client_events")) {
+            return true;
+        }
+        if (host != null) {
+            String lowHost = host.toLowerCase(java.util.Locale.US);
+            if (lowHost.contains("graph.instagram.com") || lowHost.contains("graph.facebook.com")) {
+                return lowPath.contains("/logging_client_events")
+                        || lowPath.contains("/logs")
+                        || lowPath.contains("falco")
+                        || lowPath.contains("qpl")
+                        || lowPath.contains("analytics")
+                        || lowPath.contains("ads_measurement")
+                        || lowPath.contains("/scribe")
+                        || lowPath.contains("app_events")
+                        || lowPath.contains("telemetry");
+            }
+        }
+        return false;
+    }
+
+    /**
      * Neutralise a dropped request by redirecting it to a dead local URL. IG 446+/447.0.0.39+ keeps
      * the request URL in MULTIPLE fields on the request object (e.g. a String copy plus two java.net.URI
      * copies), and the actual dispatch reads one of the copies — not necessarily the single URI field
@@ -163,7 +217,7 @@ public class IGNetworkInterceptor {
                                     if (FeatureFlags.disableReels && !FeatureFlags.disableReelsExceptDM) {
                                         shouldDrop |= uri.getPath().endsWith("/qp/batch_fetch/")
                                                 || uri.getPath().contains("api/v1/clips")
-                                                || uri.getPath().contains("clips")
+                                                || uri.getPath().contains("/clips")
                                                 || uri.getPath().contains("mixed_media")
                                                 || uri.getPath().contains("mixed_media/discover/stream/");
                                     }
@@ -202,9 +256,7 @@ public class IGNetworkInterceptor {
 
                                     // Analytics
                                     if (FeatureFlags.isAnalyticsBlocked) {
-                                        shouldDrop |= (host != null && (host.contains("graph.instagram.com")
-                                                || host.contains("graph.facebook.com")))
-                                                || uri.getPath().contains("/logging_client_events");
+                                        shouldDrop |= shouldDropAnalyticsRequest(host, uri.getPath());
                                     }
 
                                     // Misc
@@ -230,7 +282,7 @@ public class IGNetworkInterceptor {
                                         FeatureStatusTracker.setHooked("DisableDiscoverPeople");
                                     }
 
-                                    if (shouldDrop) {
+                                    if (shouldDrop && !isProtectedAuthOrSessionPath(uri.getPath())) {
                                         neutralizeUrlFields(requestObj, uri);
                                     }
 

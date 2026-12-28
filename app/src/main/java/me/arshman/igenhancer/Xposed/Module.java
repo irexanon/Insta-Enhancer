@@ -608,7 +608,14 @@ public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                         });
                     }
                     IgThemeEngine.invalidate();
-                    IgThemeHook.refreshCurrentActivity();
+                    if ("hushPureBlackAmoled".equals(key) && !value) {
+                        HushGramHooks.restorePureBlackAmoledStaticColors();
+                    }
+                    if ("customThemeEnabled".equals(key) || "hushPureBlackAmoled".equals(key)) {
+                        IgThemeHook.forceRefreshCurrentActivity();
+                    } else if ("themePaletteJson".equals(key) || "themePresetId".equals(key)) {
+                        IgThemeHook.refreshCurrentActivity();
+                    }
                     ensureDynamicHooksInstalled(ctx);
 
                 } else if ("me.arshman.igenhancer.ACTION_UPDATE_PREF_STRING".equals(action)) {
@@ -633,7 +640,9 @@ public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                         });
                     }
                     IgThemeEngine.invalidate();
-                    IgThemeHook.refreshCurrentActivity();
+                    if ("themePaletteJson".equals(key)) {
+                        IgThemeHook.refreshCurrentActivity();
+                    }
                     ensureDynamicHooksInstalled(ctx);
 
                 } else if ("me.arshman.igenhancer.ACTION_UPDATE_PREF_INT".equals(action)) {
@@ -652,7 +661,9 @@ public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                     SettingsManager.loadAllFlags(ctx);
                     FeatureManager.refreshFeatureStatus();
                     IgThemeEngine.invalidate();
-                    IgThemeHook.refreshCurrentActivity();
+                    if ("themePresetId".equals(key)) {
+                        IgThemeHook.refreshCurrentActivity();
+                    }
                     ensureDynamicHooksInstalled(ctx);
 
                 } else if ("me.arshman.igenhancer.ACTION_UPDATE_PREF_FLOAT".equals(action)) {

@@ -17,7 +17,13 @@ public final class ThemeSettingsHelper {
     }
 
     public static IgThemePalette resolveEffectivePalette() {
-        return resolveEffectivePalette(FeatureFlags.themePresetId, FeatureFlags.themePaletteJson);
+        IgThemePalette palette = resolveEffectivePalette(FeatureFlags.themePresetId, FeatureFlags.themePaletteJson);
+        if (FeatureFlags.hushPureBlackAmoled && IgThemeEngine.isAmoledDarkSurfaceColor(palette.background)) {
+            palette.background = android.graphics.Color.BLACK;
+            palette.statusBar = android.graphics.Color.BLACK;
+            palette.navigation = android.graphics.Color.BLACK;
+        }
+        return palette;
     }
 
     public static IgThemePalette resolveEffectivePalette(int presetId, String paletteJson) {

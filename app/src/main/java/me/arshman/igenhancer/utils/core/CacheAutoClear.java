@@ -107,11 +107,30 @@ public class CacheAutoClear {
             File[] kids = files != null ? files.listFiles() : null;
             if (kids != null) {
                 for (File k : kids) {
-                    if (k.isDirectory() && k.getName().toLowerCase().contains("cache")) addIfDir(out, k);
+                    String name = k.getName().toLowerCase(java.util.Locale.US);
+                    if (k.isDirectory() && name.contains("cache") && !isProtectedCacheSubdir(name)) {
+                        addIfDir(out, k);
+                    }
                 }
             }
         } catch (Throwable ignored) {}
         return out.toArray(new File[0]);
+    }
+
+    private static boolean isProtectedCacheSubdir(String lowerName) {
+        return lowerName.contains("auth")
+                || lowerName.contains("session")
+                || lowerName.contains("token")
+                || lowerName.contains("cookie")
+                || lowerName.contains("login")
+                || lowerName.contains("account")
+                || lowerName.contains("cred")
+                || lowerName.contains("mobileconfig")
+                || lowerName.contains("pref")
+                || lowerName.contains("datastore")
+                || lowerName.contains("keystore")
+                || lowerName.contains("sqlite")
+                || lowerName.contains("db");
     }
 
     private static void addIfDir(java.util.Set<File> set, File d) {

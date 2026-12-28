@@ -1,7 +1,9 @@
 package me.arshman.igenhancer.fragments;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -20,9 +22,12 @@ import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import me.arshman.igenhancer.MainActivity;
 import me.arshman.igenhancer.R;
+import me.arshman.igenhancer.mods.ui.theme.ThemePresets;
+import me.arshman.igenhancer.ui.theme.ThemeCustomizerActivity;
 import me.arshman.igenhancer.utils.core.CommonUtils;
 import me.arshman.igenhancer.utils.ui.ExpressiveShapeBadgeView;
 import me.arshman.igenhancer.utils.ui.HollowifyOrbCardLayout;
@@ -37,8 +42,11 @@ public class HomeFragment extends Fragment {
     private TextView instagramStatusTitle;
     private TextView instagramStatusSubtitle;
     private TextView instagramStatusChip;
-    private TextView launchInstagramButton;
+    private View launchInstagramButton;
     private TextView heroVersionPill;
+    private TextView tvActiveTweaksValue;
+    private TextView tvThemeStudioValue;
+    private TextView tvThemeStudioSub;
 
     private String activePackage;
     private List<String> installedPackages;
@@ -52,6 +60,10 @@ public class HomeFragment extends Fragment {
         heroAuroraCard = view.findViewById(R.id.hero_aurora_card);
         heroMascotBlob = view.findViewById(R.id.hero_mascot_blob);
         heroVersionPill = view.findViewById(R.id.hero_version_pill);
+
+        tvActiveTweaksValue = view.findViewById(R.id.tv_active_tweaks_value);
+        tvThemeStudioValue = view.findViewById(R.id.tv_theme_studio_value);
+        tvThemeStudioSub = view.findViewById(R.id.tv_theme_studio_sub);
 
         instagramStatusCard = view.findViewById(R.id.instagram_status_card);
         statusHexagonBadge = view.findViewById(R.id.status_hexagon_badge);
@@ -69,13 +81,14 @@ public class HomeFragment extends Fragment {
     }
 
     private void configureHeroCard() {
-        int primaryContainer = ContextCompat.getColor(requireContext(), R.color.ie_primary_container);
-        int primary = ContextCompat.getColor(requireContext(), R.color.ie_primary);
+        int surfaceLow = ContextCompat.getColor(requireContext(), R.color.ie_surface_low);
         int surfaceLowest = ContextCompat.getColor(requireContext(), R.color.ie_surface_lowest);
 
-        // Sweeping right-side atmospheric orb matching the reference hero card with our lavender primary tint
-        int heroOrb = (primary & 0x00FFFFFF) | 0x2B000000;
-        heroAuroraCard.configureCard(primaryContainer, heroOrb, 0, false, 0.88f, 0.50f, 0.92f);
+        // Obsidian base with diagonal Instagram gradient wash (amber -> magenta -> violet) & border
+        int[] igWash = {0x38F58529, 0x44DD2A7B, 0x388134AF};
+        int[] igBorder = {0x78F58529, 0x88DD2A7B, 0x788134AF};
+        int heroOrb = 0x30E1306C;
+        heroAuroraCard.configureGradientCard(surfaceLow, igWash, heroOrb, 0, igBorder, true, 0.88f, 0.50f, 0.92f);
 
         heroMascotBlob.setShapeType(ExpressiveShapeBadgeView.SHAPE_BLOB);
         heroMascotBlob.setFillColor(surfaceLowest);
@@ -100,6 +113,17 @@ public class HomeFragment extends Fragment {
         view.findViewById(R.id.hero_chip_telegram).setOnClickListener(
                 v -> openLink("https://t.me/InstaEclipse"));
 
+        view.findViewById(R.id.card_active_tweaks).setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).navigateToTab(MainActivity.TAB_FEATURES);
+            }
+        });
+
+        view.findViewById(R.id.card_theme_studio).setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), ThemeCustomizerActivity.class);
+            startActivity(intent);
+        });
+
         view.findViewById(R.id.tile_open).setOnClickListener(v -> launchActiveInstagram());
         view.findViewById(R.id.tile_restart).setOnClickListener(v -> openInstagramAppInfo());
         view.findViewById(R.id.tile_logs).setOnClickListener(v -> {
@@ -107,12 +131,54 @@ public class HomeFragment extends Fragment {
                 ((MainActivity) getActivity()).openLogs();
             }
         });
+        view.findViewById(R.id.tile_help).setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openHelp();
+            }
+        });
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        refreshDashboardSummaries();
         checkInstagramStatus();
+    }
+
+    @SuppressLint("SetTextI18n")
+    private void refreshDashboardSummaries() {
+        if (getContext() == null) return;
+        SharedPreferences cache = requireContext().getSharedPreferences("instaeclipse_cache", Context.MODE_PRIVATE);
+        int enabledCount = 0;
+        Map<String, ?> all = cache.getAll();
+        if (all != null) {
+            for (Map.Entry<String, ?> e : all.entrySet()) {
+                if (e.getValue() instanceof Boolean && (Boolean) e.getValue()) {
+                    enabledCount++;
+                }
+            }
+        }
+        if (tvActiveTweaksValue != null) {
+            tvActiveTweaksValue.setText(enabledCount + (enabledCount == 1 ? " Active" : " Active"));
+        }
+
+        boolean amoled = cache.getBoolean("hushPureBlackAmoled", false);
+        boolean customTheme = cache.getBoolean("customThemeEnabled", false);
+        int presetId = cache.getInt("themePresetId", 1);
+
+        if (tvThemeStudioValue != null && tvThemeStudioSub != null) {
+            if (customTheme) {
+                tvThemeStudioValue.setText("Theme Active");
+                String label = presetId == 0 ? "Custom Palette" : ThemePresets.getDisplayName(requireContext(), presetId);
+                tvThemeStudioSub.setText(amoled ? label + " + AMOLED" : label);
+            } else if (amoled) {
+                tvThemeStudioValue.setText("Pure AMOLED");
+                tvThemeStudioSub.setText("Black Mode On");
+            } else {
+                tvThemeStudioValue.setText("Theme Studio");
+                tvThemeStudioSub.setText("Tap to customize");
+            }
+        }
     }
 
     @SuppressLint("SetTextI18n")
@@ -137,7 +203,7 @@ public class HomeFragment extends Fragment {
             int onErrorContainer = ContextCompat.getColor(requireContext(), R.color.ie_on_error_container);
 
             int orb = (errorColor & 0x00FFFFFF) | 0x24000000;
-            int stroke = (errorColor & 0x00FFFFFF) | 0x3D000000;
+            int stroke = (errorColor & 0x00FFFFFF) | 0x45000000;
             instagramStatusCard.configureCard(errorContainer, orb, stroke, true, 0.90f, 0.20f, 0.88f);
 
             statusHexagonBadge.setFillColor(errorColor);
@@ -146,7 +212,7 @@ public class HomeFragment extends Fragment {
 
             instagramStatusTitle.setText("Instagram Not Installed");
             instagramStatusTitle.setTextColor(onErrorContainer);
-            instagramStatusSubtitle.setText("Install Instagram to enable IgEnhancer hooks.");
+            instagramStatusSubtitle.setText("Install Instagram to enable Insta Enhancer hooks.");
             instagramStatusSubtitle.setTextColor((onErrorContainer & 0x00FFFFFF) | 0xE0000000);
             instagramStatusChip.setVisibility(View.VISIBLE);
             instagramStatusChip.setText("Tap to download APK");
@@ -163,14 +229,14 @@ public class HomeFragment extends Fragment {
                     : installedPackages.get(0);
         }
 
-        int statusBg = ContextCompat.getColor(requireContext(), R.color.ie_surface_container);
+        int statusBg = ContextCompat.getColor(requireContext(), R.color.ie_surface_low);
         int primary = ContextCompat.getColor(requireContext(), R.color.ie_primary);
         int onPrimary = ContextCompat.getColor(requireContext(), R.color.ie_on_primary);
         int onSurface = ContextCompat.getColor(requireContext(), R.color.ie_on_surface);
         int onSurfaceVar = ContextCompat.getColor(requireContext(), R.color.ie_on_surface_variant);
 
-        int orb = (primary & 0x00FFFFFF) | 0x20000000;
-        int stroke = (primary & 0x00FFFFFF) | 0x38000000;
+        int orb = (primary & 0x00FFFFFF) | 0x22000000;
+        int stroke = (primary & 0x00FFFFFF) | 0x40000000;
         instagramStatusCard.configureCard(statusBg, orb, stroke, true, 0.90f, 0.20f, 0.88f);
 
         statusHexagonBadge.setFillColor(primary);
@@ -180,7 +246,7 @@ public class HomeFragment extends Fragment {
         instagramStatusTitle.setTextColor(onSurface);
         instagramStatusSubtitle.setTextColor(onSurfaceVar);
         instagramStatusChip.setVisibility(View.VISIBLE);
-        instagramStatusChip.setTextColor(onSurfaceVar);
+        instagramStatusChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.ie_on_primary_container));
         launchInstagramButton.setVisibility(View.VISIBLE);
 
         if (installedPackages.size() > 1) {
@@ -209,7 +275,7 @@ public class HomeFragment extends Fragment {
             instagramStatusChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.ie_rex_accent));
         } else {
             instagramStatusChip.setText("Variant: " + variant);
-            instagramStatusChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.ie_on_surface_variant));
+            instagramStatusChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.ie_on_primary_container));
         }
         launchInstagramButton.setOnClickListener(v -> launchActiveInstagram());
     }

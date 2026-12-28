@@ -974,7 +974,8 @@ public class HollowifyParityHooks {
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             chip.setPadding((int) (10 * dp), (int) (6 * dp), (int) (10 * dp), (int) (6 * dp));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0x28CBA6F7);
+            bg.setColor(0x2AE1306C);
+            bg.setStroke(1, 0x45E1306C);
             bg.setCornerRadius(16 * dp);
             chip.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
